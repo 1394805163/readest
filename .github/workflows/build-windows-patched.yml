@@ -41,7 +41,7 @@ jobs:
           key: patched-windows-x64
 
       - name: Write local build config
-        run: node -e "require('fs').writeFileSync('apps/readest-app/src-tauri/tauri.local-build.conf.json', JSON.stringify({bundle:{createUpdaterArtifacts:false}}))"
+        run: node -e "require('fs').writeFileSync('apps/readest-app/src-tauri/tauri.local-build.conf.json', JSON.stringify({bundle:{createUpdaterArtifacts:false,windows:{nsis:{installMode:'perMachine'}}}}))"
 
       - name: Build NSIS installer
         working-directory: apps/readest-app
