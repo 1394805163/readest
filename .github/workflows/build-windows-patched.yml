@@ -1,0 +1,54 @@
+name: Build patched Windows installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Copy vendor libraries
+        run: pnpm --filter @readest/readest-app setup-vendors
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Allow long Cargo git paths
+        run: git config --global core.longpaths true
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: patched-windows-x64
+
+      - name: Write local build config
+        run: node -e "require('fs').writeFileSync('apps/readest-app/src-tauri/tauri.local-build.conf.json', JSON.stringify({bundle:{createUpdaterArtifacts:false}}))"
+
+      - name: Build NSIS installer
+        working-directory: apps/readest-app
+        run: pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis --config src-tauri/tauri.local-build.conf.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: readest-windows-x64
+          path: target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+          if-no-files-found: error
